@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>مسار الطائرة المسيرة - لعبة تفاعلية</title>
+  <style>
+    :root{
+      --bg:#f6f8fc;
+      --card:#ffffff;
+      --text:#172033;
+      --muted:#6b7280;
+      --red:#ef4444;
+      --green:#22c55e;
+      --blue:#2563eb;
+      --purple:#7c3aed;
+      --orange:#f59e0b;
+      --shadow:0 14px 35px rgba(15,23,42,.08);
+      --border:#e5e7eb;
+    }
+    *{box-sizing:border-box}
+    html,body{max-width:100%;overflow-x:hidden}
+    body{
+      margin:0;
+      min-height:100vh;
+      background: radial-gradient(circle at top, #ffffff 0, var(--bg) 58%, #eef3ff 100%);
+      color:var(--text);
+      font-family:"Tajawal","Segoe UI",Arial,sans-serif;
+      -webkit-tap-highlight-color:transparent;
+    }
+    .topbar{
+      height:82px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:18px;
+      padding:14px 28px;
+      background:rgba(255,255,255,.86);
+      border-bottom:1px solid var(--border);
+      box-shadow:0 6px 24px rgba(15,23,42,.05);
+      position:sticky;
+      top:0;
+      z-index:20;
+      backdrop-filter: blur(10px);
+    }
+    .brand{text-align:center;line-height:1.15;flex:1}
+    .brand h1{margin:0;font-size:30px;font-weight:900;letter-spacing:-.5px}
+    .brand p{margin:7px 0 0;color:var(--muted);font-size:16px}
+    .pill{
+      background:#fff;
+      border:1px solid var(--border);
+      padding:10px 14px;
+      border-radius:16px;
+      min-width:96px;
+      box-shadow:0 6px 18px rgba(15,23,42,.05);
+      text-align:center;
+      font-weight:800;
+    }
+    .pill small{display:block;color:var(--muted);font-weight:700;font-size:12px}
+    .hamburger{font-size:30px;font-weight:900}
+
+    .layout{
+      display:grid;
+      grid-template-columns:280px minmax(520px,1fr) 280px;
+      gap:22px;
+      padding:24px;
+      max-width:1440px;
+      margin:auto;
+    }
+    .stack{display:flex;flex-direction:column;gap:18px}
+    .card{
+      background:rgba(255,255,255,.92);
+      border:1px solid var(--border);
+      border-radius:22px;
+      box-shadow:var(--shadow);
+      padding:20px;
+    }
+    .card h2,.card h3{margin:0 0 14px;font-size:20px}
+    .card p{margin:0;color:#374151;line-height:1.9;font-size:15px}
+    .border-red{border-color:rgba(239,68,68,.38);background:linear-gradient(180deg,#fff,#fff7f7)}
+    .border-green{border-color:rgba(34,197,94,.38);background:linear-gradient(180deg,#fff,#f6fff9)}
+    .border-blue{border-color:rgba(37,99,235,.36);background:linear-gradient(180deg,#fff,#f7fbff)}
+    .border-purple{border-color:rgba(124,58,237,.34);background:linear-gradient(180deg,#fff,#fbf8ff)}
+    .red{color:var(--red)} .green{color:var(--green)} .blue{color:var(--blue)} .purple{color:var(--purple)}
+
+    .main-card{padding:18px;min-height:685px;position:relative}
+    .viewport{
+      position:relative;
+      height:540px;
+      overflow:hidden;
+      border-radius:24px;
+      background:
+        linear-gradient(rgba(37,99,235,.055) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(37,99,235,.055) 1px, transparent 1px),
+        radial-gradient(circle at center, #ffffff 0%, #f8fbff 48%, #eef5ff 100%);
+      background-size:42px 42px,42px 42px,100% 100%;
+      border:1px solid #dce6f7;
+      perspective:900px;
+      box-shadow: inset 0 0 50px rgba(37,99,235,.06);
+    }
+    .view-label{
+      position:absolute;top:16px;right:16px;
+      background:#fff;border:1px solid var(--border);
+      border-radius:14px;padding:10px 13px;font-weight:900;
+      box-shadow:0 8px 18px rgba(15,23,42,.07);z-index:8
+    }
+    .fullscreen{
+      position:absolute;top:16px;left:16px;
+      background:#fff;border:1px solid var(--border);
+      border-radius:14px;padding:10px 13px;font-weight:800;
+      color:#374151;z-index:12;cursor:pointer;
+      touch-action:manipulation;
+    }
+    .scene{
+      position:absolute;inset:0;
+      transform-style:preserve-3d;
+      transform:rotateX(58deg) rotateZ(-37deg);
+      pointer-events:none;
+    }
+    .axis{
+      position:absolute;
+      top:50%;left:50%;
+      transform-origin:0 50%;
+      height:8px;border-radius:999px;
+      box-shadow:0 4px 12px rgba(0,0,0,.18);
+    }
+    .axis::after{
+      content:"";
+      position:absolute;
+      left:100%;top:50%;
+      transform:translateY(-50%);
+      border-top:15px solid transparent;
+      border-bottom:15px solid transparent;
+      border-right:0;
+    }
+    .axis-x{width:270px;background:var(--red);transform:rotate(180deg)}
+    .axis-x::after{border-left:26px solid var(--red)}
+    .axis-y{width:305px;background:var(--blue);transform:rotate(0deg)}
+    .axis-y::after{border-left:26px solid var(--blue)}
+    .axis-z{width:300px;background:var(--green);transform:rotate(-90deg)}
+    .axis-z::after{border-left:26px solid var(--green)}
+    .axis-label{
+      position:absolute;font-weight:1000;font-size:34px;
+      text-shadow:0 2px 3px rgba(255,255,255,.8);
+      z-index:6;pointer-events:none;
+    }
+    .label-x{color:var(--red);right:18%;bottom:20%}
+    .label-y{color:var(--blue);left:18%;bottom:20%}
+    .label-z{color:var(--green);left:50%;top:10%;transform:translateX(-50%)}
+
+    .drone-wrap{
+      position:absolute;
+      top:50%;left:50%;
+      width:150px;height:150px;
+      transform:translate(-50%,-50%);
+      transition:transform .28s ease;
+      z-index:9;
+      filter:drop-shadow(0 22px 16px rgba(15,23,42,.18));
+      pointer-events:none;
+    }
+    .drone{position:absolute;inset:0;transform:rotate(-10deg)}
+    .body{
+      position:absolute;left:50%;top:50%;
+      width:64px;height:48px;border-radius:18px;
+      transform:translate(-50%,-50%);
+      background:linear-gradient(145deg,#111827,#333b49 58%,#f4f4f5 59%,#e5e7eb 78%,#111827 79%);
+      border:3px solid #202938;z-index:3;
+    }
+    .arm{
+      position:absolute;left:50%;top:50%;
+      width:126px;height:8px;border-radius:99px;
+      background:#374151;transform-origin:center;
+    }
+    .arm.a1{transform:translate(-50%,-50%) rotate(35deg)}
+    .arm.a2{transform:translate(-50%,-50%) rotate(-35deg)}
+    .rotor{
+      position:absolute;width:42px;height:42px;border-radius:50%;
+      background:#1f2937;border:5px solid #111827;z-index:4;
+    }
+    .r1{left:0;top:18px}.r2{right:0;top:18px}.r3{left:0;bottom:18px}.r4{right:0;bottom:18px}
+    .rotor::before,.rotor::after{
+      content:"";position:absolute;left:50%;top:50%;
+      width:76px;height:11px;background:#111827;border-radius:99px;
+      transform:translate(-50%,-50%) rotate(14deg);opacity:.96;
+    }
+    .rotor::after{transform:translate(-50%,-50%) rotate(104deg);background:#2b3444}
+
+    .controller{
+      margin-top:18px;
+      background:linear-gradient(180deg,#ffffff,#f8fbff);
+      border:1px solid #d7e5ff;
+      border-radius:22px;
+      padding:18px;
+      box-shadow:0 10px 28px rgba(37,99,235,.08);
+    }
+    .controller h2{margin:0 0 14px;font-size:22px}
+    .controller-note{
+      margin:0 0 16px;
+      color:#4b5563;
+      font-size:14px;
+      line-height:1.8;
+      background:#f8fafc;
+      border:1px solid #e5e7eb;
+      padding:10px 12px;
+      border-radius:14px;
+    }
+    .control-grid{
+      display:grid;
+      grid-template-columns:1.25fr .95fr;
+      gap:18px;
+      align-items:start;
+    }
+    .dpad{
+      display:grid;
+      grid-template-columns:92px 92px 92px;
+      grid-template-rows:92px 92px 92px;
+      gap:10px;
+      justify-content:center;
+      align-items:center;
+      direction:ltr;
+    }
+    .zpad,.actions{
+      display:grid;
+      gap:12px;
+    }
+    .ctrl-btn,.action-btn{
+      border:0;
+      border-radius:20px;
+      min-height:88px;
+      padding:10px 12px;
+      font-size:16px;
+      font-weight:900;
+      cursor:pointer;
+      box-shadow:0 10px 24px rgba(15,23,42,.08);
+      touch-action:manipulation;
+      transition:transform .1s ease, box-shadow .12s ease, filter .12s ease;
+      user-select:none;
+      -webkit-user-select:none;
+    }
+    .ctrl-btn:active,.action-btn:active,.ctrl-btn.pressed,.action-btn.pressed{
+      transform:scale(.96);
+      box-shadow:0 6px 14px rgba(15,23,42,.14);
+      filter:brightness(.98);
+    }
+    .ctrl-btn .big{display:block;font-size:30px;line-height:1;margin-top:6px}
+    .ctrl-btn .small{display:block;font-size:13px;opacity:.92}
+    .btn-x{background:#fff5f5;color:var(--red);border:2px solid rgba(239,68,68,.45)}
+    .btn-y{background:#eff6ff;color:var(--blue);border:2px solid rgba(37,99,235,.4)}
+    .btn-z{background:#f0fdf4;color:var(--green);border:2px solid rgba(34,197,94,.4)}
+    .btn-origin{background:#ffffff;color:#475569;border:2px solid #cbd5e1}
+    .origin-center{display:grid;place-items:center;text-align:center;line-height:1.4}
+    .action-btn{min-height:62px;font-size:18px}
+    .start{background:linear-gradient(180deg,#31d464,#16a34a);color:white}
+    .reset{background:#fff7ed;color:#d97706;border:2px solid rgba(245,158,11,.55)}
+    .move{background:#eff6ff;color:#1d4ed8;border:2px solid rgba(37,99,235,.48)}
+    .tip{
+      margin-top:14px;
+      background:#f0fdf4;border:1px solid #bbf7d0;
+      color:#166534;border-radius:16px;
+      padding:12px 16px;text-align:center;font-weight:800
+    }
+
+    .steps{display:flex;flex-direction:column;gap:13px}
+    .step{display:grid;grid-template-columns:38px 1fr;gap:12px;align-items:start}
+    .num{
+      width:36px;height:36px;border-radius:50%;
+      color:white;display:grid;place-items:center;font-weight:1000;
+      box-shadow:0 7px 16px rgba(15,23,42,.12)
+    }
+    .coords{
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:12px;text-align:center;
+    }
+    .coord{
+      border:1px solid var(--border);
+      border-radius:16px;background:#f9fafb;
+      padding:12px 6px;font-weight:900;font-size:22px
+    }
+    .coord small{display:block;font-size:15px;margin-bottom:6px}
+    .distance{text-align:center;font-size:28px;font-weight:1000;margin-top:8px}
+    .mini-axis{height:112px;position:relative;margin:10px auto 0;width:140px}
+    .mini-axis div{position:absolute;left:58px;top:52px;height:4px;transform-origin:0 50%;border-radius:99px}
+    .mini-x{width:48px;background:var(--red);transform:rotate(155deg)}
+    .mini-y{width:52px;background:var(--blue);transform:rotate(20deg)}
+    .mini-z{width:58px;background:var(--green);transform:rotate(-90deg)}
+    .mathline{
+      direction:ltr;display:block;text-align:center;
+      font-weight:1000;font-size:19px;margin-top:8px;
+    }
+    .modal{
+      position:fixed;inset:0;background:rgba(15,23,42,.45);
+      display:none;place-items:center;z-index:50;padding:20px
+    }
+    .modal.active{display:grid}
+    .modal .box{
+      background:white;border-radius:24px;padding:28px;max-width:520px;
+      box-shadow:0 30px 80px rgba(0,0,0,.25);text-align:center
+    }
+    .modal h2{margin:0 0 12px;font-size:28px}
+    .modal p{line-height:1.9;color:#374151}
+    .close{background:#111827;color:#fff;margin-top:10px;border:0;border-radius:16px;padding:14px 18px;font-size:18px;font-weight:900;cursor:pointer}
+
+    @media(max-width:1050px){
+      .layout{grid-template-columns:1fr;padding:16px}
+      .stack{display:grid;grid-template-columns:repeat(2,1fr)}
+      .main-card{order:-1}
+    }
+    @media(max-width:720px){
+      .topbar{padding:10px;height:auto;gap:8px}
+      .brand h1{font-size:20px}.brand p{font-size:12px}
+      .pill{display:none}
+      .stack{grid-template-columns:1fr}
+      .layout{gap:14px}
+      .main-card{padding:10px}
+      .viewport{height:450px}
+      .control-grid{grid-template-columns:1fr}
+      .dpad{grid-template-columns:84px 84px 84px;grid-template-rows:84px 84px 84px}
+      .ctrl-btn,.action-btn{min-height:78px}
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="hamburger">☰</div>
+    <div class="pill"><small>المستوى</small>1 ⭐</div>
+    <div class="brand">
+      <h1>مسار الطائرة المسيرة</h1>
+      <p>— Drone Basis Vectors —</p>
+    </div>
+    <div class="pill"><small>النقاط</small><span id="score">1910</span> 🏆</div>
+  </header>
+
+  <main class="layout">
+    <aside class="stack">
+      <section class="card border-red">
+        <h2 class="red">📈 المفهوم الرياضي</h2>
+        <p>تتحرك الطائرة في الفضاء ثلاثي الأبعاد باستخدام متجهات الأساس:</p>
+        <span class="mathline">i , j , k → X , Y , Z</span>
+      </section>
+      <section class="card border-green">
+        <h2 class="green">📍 الإطار الإحداثي</h2>
+        <p>نظام إحداثي ثلاثي الأبعاد يحدد مكان الطائرة بدقة.</p>
+        <div class="mini-axis">
+          <div class="mini-x"></div><div class="mini-y"></div><div class="mini-z"></div>
+        </div>
+      </section>
+      <section class="card border-blue">
+        <h2 class="blue">🖐️ النشاط التفاعلي</h2>
+        <p>اسحبي بطاقات “اسحب” لتحريك الطائرة على المحاور المختلفة، وراقبي تغيّر الإحداثيات.</p>
+      </section>
+      <section class="card border-purple">
+        <h2 class="purple">💡 الفكرة العلمية</h2>
+        <p>نفهم كيف يتم تمثيل الحركة في الفضاء باستخدام المتجهات والإحداثيات بدل المجسم اليدوي.</p>
+      </section>
+    </aside>
+
+    <section class="card main-card">
+      <div class="viewport" id="viewport">
+        <div class="view-label">▧ منظور ثلاثي الأبعاد</div>
+        <div class="fullscreen" id="fullscreen">⛶ ملء الشاشة</div>
+
+        <div class="axis-label label-z">Z</div>
+        <div class="axis-label label-x">X</div>
+        <div class="axis-label label-y">Y</div>
+
+        <div class="scene">
+          <div class="axis axis-x"></div>
+          <div class="axis axis-y"></div>
+          <div class="axis axis-z"></div>
+        </div>
+
+        <div class="drone-wrap" id="drone">
+          <div class="drone">
+            <div class="arm a1"></div>
+            <div class="arm a2"></div>
+            <div class="rotor r1"></div>
+            <div class="rotor r2"></div>
+            <div class="rotor r3"></div>
+            <div class="rotor r4"></div>
+            <div class="body"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="controller">
+        <h2>🎮 لوحة التحكم</h2>
+        <p class="controller-note">هذه لوحة تحكم ثابتة ومباشرة: كل ضغطة تحرّك الطائرة خطوة واحدة بدون سحب، حتى تشتغل بشكل أفضل على الجوال.</p>
+
+        <div class="control-grid">
+          <div class="dpad">
+            <button class="ctrl-btn btn-y" data-axis="y" data-delta="1"><span class="small">Y+</span><span class="big">↑</span></button>
+            <button class="ctrl-btn btn-z" data-axis="z" data-delta="1"><span class="small">Z+</span><span class="big">⬆</span></button>
+            <button class="ctrl-btn btn-x" data-axis="x" data-delta="1"><span class="small">X+</span><span class="big">←</span></button>
+
+            <button class="ctrl-btn btn-x" data-axis="x" data-delta="-1"><span class="small">X-</span><span class="big">→</span></button>
+            <button class="ctrl-btn btn-origin" id="originBtn"><span class="origin-center">نقطة<br>الأصل</span></button>
+            <button class="ctrl-btn btn-y" data-axis="y" data-delta="-1"><span class="small">Y-</span><span class="big">↓</span></button>
+
+            <button class="ctrl-btn btn-z" data-axis="z" data-delta="-1"><span class="small">Z-</span><span class="big">⬇</span></button>
+            <button class="ctrl-btn btn-y" data-axis="y" data-delta="1"><span class="small">Y+</span><span class="big">↖</span></button>
+            <button class="ctrl-btn btn-y" data-axis="y" data-delta="-1"><span class="small">Y-</span><span class="big">↘</span></button>
+          </div>
+
+          <div>
+            <div class="zpad">
+              <button class="action-btn start" id="start">▶ ابدأ</button>
+              <button class="action-btn move" id="autoMove">🚁 تحريك الطائرة</button>
+              <button class="action-btn reset" id="reset">↻ إعادة الضبط</button>
+            </div>
+            <div class="tip">⭐ تم الإبقاء على الفقرات كما هي، وتغيير لوحة التحكم فقط لتكون أوضح وأسهل.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="stack">
+      <section class="card">
+        <h2>🎮 طريقة اللعب</h2>
+        <div class="steps">
+          <div class="step"><div class="num" style="background:var(--green)">1</div><p>اسحبي الأسهم الخضراء للتحريك على محور Z أعلى / أسفل.</p></div>
+          <div class="step"><div class="num" style="background:var(--blue)">2</div><p>اسحبي الأسهم الزرقاء للتحريك على محور Y يمين / يسار.</p></div>
+          <div class="step"><div class="num" style="background:var(--red)">3</div><p>اسحبي الأسهم الحمراء للتحريك على محور X أمام / خلف.</p></div>
+          <div class="step"><div class="num" style="background:var(--purple)">4</div><p>راقبي موضع الطائرة وتغير الإحداثيات في الأسفل.</p></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>📍 الإحداثيات الحالية</h2>
+        <div class="coords">
+          <div class="coord"><small class="red">X</small><span id="xVal">5</span></div>
+          <div class="coord"><small class="blue">Y</small><span id="yVal">3</span></div>
+          <div class="coord"><small class="green">Z</small><span id="zVal">5</span></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>📏 المسافة من الأصل</h2>
+        <div class="distance"><span id="dist">0.00</span> <small>وحدة</small></div>
+        <p style="text-align:center;margin-top:12px">المتجه الحالي:</p>
+        <span class="mathline" id="vectorText">v = 0i + 0j + 0k</span>
+      </section>
+
+      <section class="card border-green">
+        <h2 class="green">✅ الهدف</h2>
+        <p>حاولي الوصول إلى النقطة:</p>
+        <span class="mathline">(4 , 3 , 5)</span>
+      </section>
+    </aside>
+  </main>
+
+  <div class="modal" id="modal">
+    <div class="box">
+      <h2>🎉 ممتاز!</h2>
+      <p id="modalText">وصلتِ إلى النقطة المطلوبة وفهمتِ فكرة المتجهات في الفضاء ثلاثي الأبعاد.</p>
+      <button class="close" id="closeModal">متابعة اللعب</button>
+    </div>
+  </div>
+
+  <script>
+    const state = {x:0, y:0, z:0, score:1910};
+    const target = {x:4, y:3, z:5};
+
+    const drone = document.getElementById('drone');
+    const xVal = document.getElementById('xVal');
+    const yVal = document.getElementById('yVal');
+    const zVal = document.getElementById('zVal');
+    const dist = document.getElementById('dist');
+    const vectorText = document.getElementById('vectorText');
+    const scoreEl = document.getElementById('score');
+    const modal = document.getElementById('modal');
+    const modalText = document.getElementById('modalText');
+
+    function clamp(n,min,max){ return Math.max(min, Math.min(max,n)); }
+
+    function update(){
+      state.x = clamp(state.x, -5, 5);
+      state.y = clamp(state.y, -5, 5);
+      state.z = clamp(state.z, 0, 6);
+
+      const px = state.y * -34 + state.x * -22;
+      const py = state.x * 18 + state.y * 16 - state.z * 38;
+      drone.style.transform = `translate(calc(-50% + ${px}px), calc(-50% + ${py}px)) scale(${1 + state.z * .035})`;
+
+      xVal.textContent = state.x;
+      yVal.textContent = state.y;
+      zVal.textContent = state.z;
+      const d = Math.sqrt(state.x*state.x + state.y*state.y + state.z*state.z);
+      dist.textContent = d.toFixed(2);
+      vectorText.textContent = `v = ${state.x}i + ${state.y}j + ${state.z}k`;
+      scoreEl.textContent = state.score;
+
+      if(state.x === target.x && state.y === target.y && state.z === target.z){
+        modalText.textContent = 'وصلتِ إلى النقطة (4 , 3 , 5). هذا يعني أن المتجه v = 4i + 3j + 5k.';
+        modal.classList.add('active');
+      }
+    }
+
+    function move(axis, delta){
+      state[axis] += Number(delta);
+      state.score += 10;
+      update();
+    }
+
+    function bindSmartPress(el, handler){
+      let last = 0;
+      const run = (e) => {
+        const now = Date.now();
+        if(now - last < 180) return;
+        last = now;
+        if(e && e.cancelable) e.preventDefault();
+        el.classList.add('pressed');
+        setTimeout(() => el.classList.remove('pressed'), 120);
+        handler();
+      };
+      el.addEventListener('pointerup', run, {passive:false});
+      el.addEventListener('click', run, {passive:false});
+    }
+
+    document.querySelectorAll('[data-axis][data-delta]').forEach(btn => {
+      bindSmartPress(btn, () => move(btn.dataset.axis, btn.dataset.delta));
+    });
+
+    bindSmartPress(document.getElementById('originBtn'), () => {
+      state.x = 0; state.y = 0; state.z = 0; update();
+    });
+
+    bindSmartPress(document.getElementById('reset'), () => {
+      state.x = 0; state.y = 0; state.z = 0; update();
+    });
+
+    bindSmartPress(document.getElementById('start'), () => {
+      modalText.textContent = 'ابدئي باستخدام لوحة التحكم. كل ضغطة تحرّك الطائرة خطوة واحدة على أحد المحاور.';
+      modal.classList.add('active');
+    });
+
+    bindSmartPress(document.getElementById('autoMove'), async () => {
+      state.x = 0; state.y = 0; state.z = 0; update();
+      const seq = [
+        ['x',1],['x',1],['x',1],['x',1],
+        ['y',1],['y',1],['y',1],
+        ['z',1],['z',1],['z',1],['z',1],['z',1]
+      ];
+      for(const [a,d] of seq){
+        await new Promise(r => setTimeout(r, 260));
+        move(a,d);
+      }
+    });
+
+    document.getElementById('closeModal').addEventListener('click', () => modal.classList.remove('active'));
+    modal.addEventListener('click', e => { if(e.target === modal) modal.classList.remove('active'); });
+
+    document.getElementById('fullscreen').addEventListener('click', (e) => {
+      e.preventDefault();
+      const el = document.getElementById('viewport');
+      if(el.requestFullscreen) el.requestFullscreen();
+      else if(el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+    });
+
+    update();
+  </script>
+</body>
+</html>
